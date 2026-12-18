@@ -3,9 +3,6 @@ name: Build Praga Arcade APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '**'
 
 jobs:
   build:
@@ -15,34 +12,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
+      - name: Install Android SDK
         run: |
-          unzip praga_multiplayer_android_project.zip
-          mv PragaArcadeAndroid android-project
+          sudo apt-get update
+          sudo apt-get install -y openjdk-17-jdk android-sdk
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Extract project
+        run: |
+          unzip praga_multiplayer_android_project.zip -d project
 
       - name: Build APK
         run: |
-          yes | sdkmanager --licenses || true
-          cd android-project
-          gradle assembleDebug
+          cd project
+          find . -name gradlew -exec chmod +x {} \;
+          cd "$(dirname "$(find . -name gradlew | head -1)")"
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Praga-Arcade-APK
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          path: project/**/build/outputs/apk/debug/*.apk
           
